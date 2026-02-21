@@ -1,0 +1,18 @@
+{
+    "glyphicons halflings": {
+        "normal": "glyphicons_halflings_normal_91a063d0f3772b152f606edc0383c99d"
+    },
+    "inter": {
+        "normal": "C:\\xampp\\htdocs\\myciapp\\application\\third_party\\dompdf\\vendor\\dompdf\\dompdf\/lib\/fonts\/inter_normal_5a66f8ceb794f00a7f54c797a21283b3",
+        "600": "C:\\xampp\\htdocs\\myciapp\\application\\third_party\\dompdf\\vendor\\dompdf\\dompdf\/lib\/fonts\/inter_600_3604d9d49b61fc3b7c29c4259c86ff89",
+        "bold": "inter_bold_02384cdf43e3d24b76c57c66dfd114bf"
+    },
+    "playfair display": {
+        "500": "C:\\xampp\\htdocs\\myciapp\\application\\third_party\\dompdf\\vendor\\dompdf\\dompdf\/lib\/fonts\/playfair_display_500_91bf4bd454b182f9e98cf4c96be8c8ba",
+        "bold": "playfair_display_bold_1e531eb7e3e1e9744697b9dd01c254b4"
+    },
+    "noto sans devanagari": {
+        "normal": "C:\\xampp\\htdocs\\myciapp\\application\\third_party\\dompdf\\vendor\\dompdf\\dompdf\/lib\/fonts\/noto_sans_devanagari_normal_32328a8909086ce816396298301c1968",
+        "bold": "noto_sans_devanagari_bold_4845fc3791d1566ec0f3053f7cd20806"
+    }
+}

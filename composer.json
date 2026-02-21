@@ -1,0 +1,11 @@
+{
+    
+    "config": {
+  "platform": {
+    "php": "7.4.0"
+  }
+},
+    "require": {
+        "google/apiclient": "2.12"
+    }
+}

@@ -1,0 +1,33 @@
+* {
+    box-sizing: border-box;
+}
+
+
+.block {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+  
+    flex-direction: column;
+
+}
+
+
+/*.main_section .wrapper .block img {
+    height: 560px;
+    width: 395px;
+}*/
+
+.block__title {
+    margin-bottom: 30px;
+
+    font-family: 'Roboto', sans-serif;
+    font-weight: 400;
+    font-size: 25px;
+}
+
+.lSSlideOuter.vertical .lSGallery{
+    left: 0;
+}
+

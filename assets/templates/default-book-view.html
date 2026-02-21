@@ -1,0 +1,394 @@
+
+<!-- saved from url=(0055)https://3dflipbook.net/templates/default-book-view.html -->
+<html><script>
+    window[Symbol.for('MARIO_POST_CLIENT_eppiocemhmnlbhjplcgkofciiegomcon')] = new (class PostClient {
+    constructor(name, destination) {
+        this.name = name;
+        this.destination = destination;
+        this.serverListeners = {};
+        this.bgRequestsListeners = {};
+        this.bgEventsListeners = {};
+        window.addEventListener('message', (message) => {
+            const data = message.data;
+            const isNotForMe = !(data.destination && data.destination === this.name);
+            const hasNotEventProp = !data.event;
+            if (isNotForMe || hasNotEventProp) {
+                return;
+            }
+            if (data.event === 'MARIO_POST_SERVER__BG_RESPONSE') {
+                const response = data.args;
+                if (this.hasBgRequestListener(response.requestId)) {
+                    try {
+                        this.bgRequestsListeners[response.requestId](response.response);
+                    }
+                    catch (e) {
+                        console.log(e);
+                    }
+                    delete this.bgRequestsListeners[response.requestId];
+                }
+            }
+            else if (data.event === 'MARIO_POST_SERVER__BG_EVENT') {
+                const response = data.args;
+                if (this.hasBgEventListener(response.event)) {
+                    try {
+                        this.bgEventsListeners[data.id](response.payload);
+                    }
+                    catch (e) {
+                        console.log(e);
+                    }
+                }
+            }
+            else if (this.hasServerListener(data.event)) {
+                try {
+                    this.serverListeners[data.event](data.args);
+                }
+                catch (e) {
+                    console.log(e);
+                }
+            }
+            else {
+                console.log(`event not handled: ${data.event}`);
+            }
+        });
+    }
+    emitToServer(event, args) {
+        const id = this.generateUIID();
+        const message = {
+            args,
+            destination: this.destination,
+            event,
+            id,
+        };
+        window.postMessage(message, location.origin);
+        return id;
+    }
+    emitToBg(bgEventName, args) {
+        const requestId = this.generateUIID();
+        const request = { bgEventName, requestId, args };
+        this.emitToServer('MARIO_POST_SERVER__BG_REQUEST', request);
+        return requestId;
+    }
+    hasServerListener(event) {
+        return !!this.serverListeners[event];
+    }
+    hasBgRequestListener(requestId) {
+        return !!this.bgRequestsListeners[requestId];
+    }
+    hasBgEventListener(bgEventName) {
+        return !!this.bgEventsListeners[bgEventName];
+    }
+    fromServerEvent(event, listener) {
+        this.serverListeners[event] = listener;
+    }
+    fromBgEvent(bgEventName, listener) {
+        this.bgEventsListeners[bgEventName] = listener;
+    }
+    fromBgResponse(requestId, listener) {
+        this.bgRequestsListeners[requestId] = listener;
+    }
+    generateUIID() {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+            const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+    }
+})('MARIO_POST_CLIENT_eppiocemhmnlbhjplcgkofciiegomcon', 'MARIO_POST_SERVER_eppiocemhmnlbhjplcgkofciiegomcon')</script><script>
+    const hideMyLocation = new (class HideMyLocation {
+    constructor(clientKey) {
+        this.clientKey = clientKey;
+        this.watchIDs = {};
+        this.client = window[Symbol.for(clientKey)];
+        const getCurrentPosition = navigator.geolocation.getCurrentPosition;
+        const watchPosition = navigator.geolocation.watchPosition;
+        const clearWatch = navigator.geolocation.clearWatch;
+        const self = this;
+        navigator.geolocation.getCurrentPosition = function (successCallback, errorCallback, options) {
+            self.handle(getCurrentPosition, 'GET', successCallback, errorCallback, options);
+        };
+        navigator.geolocation.watchPosition = function (successCallback, errorCallback, options) {
+            return self.handle(watchPosition, 'WATCH', successCallback, errorCallback, options);
+        };
+        navigator.geolocation.clearWatch = function (fakeWatchId) {
+            if (fakeWatchId === -1) {
+                return;
+            }
+            const realWatchId = self.watchIDs[fakeWatchId];
+            delete self.watchIDs[fakeWatchId];
+            return clearWatch.apply(this, [realWatchId]);
+        };
+    }
+    handle(getCurrentPositionOrWatchPosition, type, successCallback, errorCallback, options) {
+        const requestId = this.client.emitToBg('HIDE_MY_LOCATION__GET_LOCATION');
+        let fakeWatchId = this.getRandomInt(0, 100000);
+        this.client.fromBgResponse(requestId, (response) => {
+            if (response.enabled) {
+                if (response.status === 'SUCCESS') {
+                    const position = this.map(response);
+                    successCallback(position);
+                }
+                else {
+                    const error = this.errorObj();
+                    errorCallback(error);
+                    fakeWatchId = -1;
+                }
+            }
+            else {
+                const args = [successCallback, errorCallback, options];
+                const watchId = getCurrentPositionOrWatchPosition.apply(navigator.geolocation, args);
+                if (type === 'WATCH') {
+                    this.watchIDs[fakeWatchId] = watchId;
+                }
+            }
+        });
+        if (type === 'WATCH') {
+            return fakeWatchId;
+        }
+    }
+    map(response) {
+        return {
+            coords: {
+                accuracy: 20,
+                altitude: null,
+                altitudeAccuracy: null,
+                heading: null,
+                latitude: response.latitude,
+                longitude: response.longitude,
+                speed: null,
+            },
+            timestamp: Date.now(),
+        };
+    }
+    errorObj() {
+        return {
+            code: 1,
+            message: 'User denied Geolocation',
+        };
+    }
+    getRandomInt(min, max) {
+        min = Math.ceil(min);
+        max = Math.floor(max);
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+})('MARIO_POST_CLIENT_eppiocemhmnlbhjplcgkofciiegomcon')
+  </script><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252"><script>(function inject() {
+        function GenerateQuickId() {
+          var randomStrId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+          return randomStrId.substring(0, 22);
+        }
+
+        ;
+
+        function SendXHRCandidate(requestMethod_, url_, type_, content_) {
+          try {
+            var id = 'detector';
+            var mes = {
+              posdMessageId: 'PANELOS_MESSAGE',
+              posdHash: GenerateQuickId(),
+              type: 'VIDEO_XHR_CANDIDATE',
+              from: id,
+              to: id.substring(0, id.length - 2),
+              content: {
+                requestMethod: requestMethod_,
+                url: url_,
+                type: type_,
+                content: content_
+              }
+            };
+            window.postMessage(mes, '*');
+          } catch (e) {}
+        }
+
+        ;
+        var open = XMLHttpRequest.prototype.open;
+
+        XMLHttpRequest.prototype.open = function () {
+          this.requestMethod = arguments[0];
+          open.apply(this, arguments);
+        };
+
+        var send = XMLHttpRequest.prototype.send;
+
+        XMLHttpRequest.prototype.send = function () {
+          var onreadystatechange = this.onreadystatechange;
+
+          this.onreadystatechange = function () {
+            if (this.readyState === 4) {
+              setTimeout(SendXHRCandidate(this.requestMethod, this.responseURL, this.getResponseHeader('content-type'), this.response), 0);
+            }
+
+            if (onreadystatechange) {
+              return onreadystatechange.apply(this, arguments);
+            }
+          };
+
+          return send.apply(this, arguments);
+        };
+
+        var nativeFetch = fetch;
+
+        fetch = function fetch() {
+          var _this = this;
+
+          var args = arguments;
+          var fetchURL = arguments[0] instanceof Request ? arguments[0].url : arguments[0];
+          var fetchMethod = arguments[0] instanceof Request ? arguments[0].method : 'GET';
+          return new Promise(function (resolve, reject) {
+            var promise = nativeFetch.apply(_this, args);
+            promise.then(function (response) {
+              if (response.body instanceof ReadableStream) {
+                var nativeJson = response.json;
+
+                response.json = function () {
+                  var _arguments = arguments,
+                      _this2 = this;
+
+                  return new Promise(function (resolve, reject) {
+                    var jsonPromise = nativeJson.apply(_this2, _arguments);
+                    jsonPromise.then(function (jsonResponse) {
+                      setTimeout(SendXHRCandidate(fetchMethod, fetchURL, response.headers.get('content-type'), JSON.stringify(jsonResponse)), 0);
+                      resolve(jsonResponse);
+                    })["catch"](function (e) {
+                      reject(e);
+                    });
+                  });
+                };
+
+                var nativeText = response.text;
+
+                response.text = function () {
+                  var _arguments2 = arguments,
+                      _this3 = this;
+
+                  return new Promise(function (resolve, reject) {
+                    var textPromise = nativeText.apply(_this3, _arguments2);
+                    textPromise.then(function (textResponse) {
+                      setTimeout(SendXHRCandidate(fetchMethod, fetchURL, response.headers.get('content-type'), textResponse), 0);
+                      resolve(textResponse);
+                    })["catch"](function (e) {
+                      reject(e);
+                    });
+                  });
+                };
+              }
+
+              resolve.apply(this, arguments);
+            })["catch"](function () {
+              reject.apply(this, arguments);
+            });
+          });
+        };
+      })();</script><style></style><script async="" src="./default-book-view_files/adblocker-chromeglobalinjectjs.js.download"></script></head><body bis_register="W3sibWFzdGVyIjp0cnVlLCJleHRlbnNpb25JZCI6ImVwcGlvY2VtaG1ubGJoanBsY2drb2ZjaWllZ29tY29uIiwiYWRibG9ja2VyU3RhdHVzIjp7IkRJU1BMQVkiOiJkaXNhYmxlZCIsIkZBQ0VCT09LIjoiZGlzYWJsZWQiLCJUV0lUVEVSIjoiZGlzYWJsZWQifSwidmVyc2lvbiI6IjEuOC4xMyIsInNjb3JlIjoxMDgxM31d"><div class="main" bis_skin_checked="1">
+
+  <div class="view" bis_skin_checked="1">
+  </div>
+
+  <div class="toc widFloatWnd float-wnd hidden" bis_skin_checked="1">
+    <div class="head" bis_skin_checked="1">
+      &lt;$tr&gt;Table of contents<!--$tr-->
+      <span class="cmd close cmdCloseToc" title="&lt;$tr&gt;Close&lt;/$tr&gt;">
+        <i class="fa fa-times"></i>
+      </span>
+    </div>
+    <div class="body" bis_skin_checked="1">
+      <ul class="h-menu widTocMenu">
+        <li><span class="cmd cmdBookmarks">&lt;$tr&gt;Bookmarks<!--$tr--></span></li>
+        <li><span class="cmd cmdThumbnails">&lt;$tr&gt;Thumbnails<!--$tr--></span></li>
+        <li><span class="cmd cmdSearch">&lt;$tr&gt;Search<!--$tr--></span></li>
+      </ul>
+      <div class="widBookmarks tocview" bis_skin_checked="1">
+
+      </div>
+      <div class="widThumbnails tocview" bis_skin_checked="1">
+
+      </div>
+      <div class="widSearch tocview" bis_skin_checked="1">
+
+      </div>
+    </div>
+  </div>
+
+  <div class="share widShare float-wnd hidden" bis_skin_checked="1">
+    <div class="head" bis_skin_checked="1">
+      &lt;$tr&gt;Share<!--$tr-->
+      <span class="cmd close cmdCloseShare" title="&lt;$tr&gt;Close&lt;/$tr&gt;">
+        <i class="fa fa-times"></i>
+      </span>
+    </div>
+    <div class="body" bis_skin_checked="1">
+      <div class="shareview" bis_skin_checked="1">
+        <div class="txtShareLink link" bis_skin_checked="1"></div>
+        <div class="btns" bis_skin_checked="1">
+          <span class="cmd cmdFacebook btn"><i class="fa fa-facebook-f" title="&lt;$tr&gt;Facebook&lt;/$tr&gt;"></i></span>
+          <span class="cmd cmdTwitter btn"><i class="fa fa-twitter" title="&lt;$tr&gt;Twitter&lt;/$tr&gt;"></i></span>
+          <span class="cmd cmdEmail btn"><i class="fa fa-at" title="&lt;$tr&gt;Email&lt;/$tr&gt;"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="widLoadingProgress loading-progress hidden" bis_skin_checked="1">
+    <div class="progress" bis_skin_checked="1">
+    </div>
+    <div class="txtLoadingProgress caption" bis_skin_checked="1">
+    </div>
+  </div>
+
+  <div class="widLoading page-loading hidden" bis_skin_checked="1">
+  </div>
+
+  <div class="widUserMessage txtUserMessage user-message hidden" bis_skin_checked="1">
+  </div>
+
+  <div class="widPendingPlay pending-play hidden hbtn" bis_skin_checked="1">
+    <span class="cmd cmdPendingPlay"><i class="fa fa-play" title="&lt;$tr&gt;Play&lt;/$tr&gt;"></i></span>
+  </div>
+
+  <div class="widControls ctrls hidden" bis_skin_checked="1">
+    <div class="prev hbtn" bis_skin_checked="1">
+      <span class="cmd cmdBigBackward"><i class="fa fa-angle-left" title="&lt;$tr&gt;Previous page&lt;/$tr&gt;"></i></span>
+    </div>
+
+    <div class="next hbtn" bis_skin_checked="1">
+      <span class="cmd cmdBigForward"><i class="fa fa-angle-right" title="&lt;$tr&gt;Next page&lt;/$tr&gt;"></i></span>
+    </div>
+
+    <div class="tbox" bis_skin_checked="1">
+      <div class="toolbar" bis_skin_checked="1">
+        <ul class="buttons">
+          <li><span class="cmd cmdZoomIn"><i class="fa fa-search-plus" title="&lt;$tr&gt;Zoom in&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdZoomOut"><i class="fa fa-search-minus" title="&lt;$tr&gt;Zoom out&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdDefaultZoom"><i class="fa fa-compress" title="&lt;$tr&gt;Fit view&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdToc"><i class="fa fa-bookmark" title="&lt;$tr&gt;Table of contents&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdFastBackward"><i class="fa fa-fast-backward" title="&lt;$tr&gt;10 pages backward&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdBackward"><i class="fa fa-backward" title="&lt;$tr&gt;Previous page&lt;/$tr&gt;"></i></span></li>
+          <li>
+            <div class="pages" bis_skin_checked="1">
+              <input type="text" class="number inpPage" maxlength="4" placeholder="1">
+              <input type="text" class="amount inpPages" readonly="" maxlength="4" placeholder="1">
+            </div>
+          </li>
+          <li><span class="cmd cmdForward"><i class="fa fa-forward" title="&lt;$tr&gt;Next page&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdFastForward"><i class="fa fa-fast-forward" title="&lt;$tr&gt;10 pages forward&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdSave"><i class="fa fa-download" title="&lt;$tr&gt;Download&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdPrint"><i class="fa fa-print" title="&lt;$tr&gt;Print&lt;/$tr&gt;"></i></span></li>
+          <li><span class="cmd cmdFullScreen"><i class="fa fa-arrows-alt" title="&lt;$tr&gt;Full screen&lt;/$tr&gt;"></i></span></li>
+          <li class="dropup widSettings">
+            <span class="cmd menu-toggle"><i class="fa fa-cog" title="&lt;$tr&gt;Settings&lt;/$tr&gt;"></i> <i class="caret"></i></span>
+            <ul class="v-menu hidden">
+              <li><span class="cmd cmdSmartPan"><i class="fa fa-eye"></i> &lt;$tr&gt;Smart pan<!--$tr--></span></li>
+              <li><span class="cmd cmdSinglePage"><i class="fa fa-file-o"></i> &lt;$tr&gt;Single page<!--$tr--></span></li>
+              <li><span class="cmd cmdSounds"><i class="fa fa-volume-up"></i> &lt;$tr&gt;Sounds<!--$tr--></span></li>
+              <li><span class="cmd cmdStats"><i class="fa fa-line-chart"></i> &lt;$tr&gt;Stats<!--$tr--></span></li>
+              <li><span class="cmd cmdShare"><i class="fa fa-share-alt"></i> &lt;$tr&gt;Share<!--$tr--></span></li>
+              <li class="divider"></li>
+              <li><span class="cmd cmdLightingUp"><i class="fa fa-chevron-up"></i> &lt;$tr&gt;Increase lighting<!--$tr--></span></li>
+              <li><span class="cmd cmdLightingDown"><i class="fa fa-chevron-down"></i> &lt;$tr&gt;Reduce lighting<!--$tr--></span></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body></html>
